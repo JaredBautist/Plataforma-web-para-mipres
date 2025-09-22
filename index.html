@@ -568,465 +568,338 @@
   <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script id="app-script">
-    document.addEventListener('DOMContentLoaded', function() {
-      // DOM Elements
-      const loginView = document.getElementById('login-view');
-      const appView = document.getElementById('app-view');
-      const loginForm = document.getElementById('login-form');
-      const tokenForm = document.getElementById('token-form');
-      const entregaForm = document.getElementById('entrega-form');
-      const reporteForm = document.getElementById('reporte-form');
-      const facturacionForm = document.getElementById('facturacion-form');
-      const logoutBtn = document.getElementById('logout-btn');
-      const tokenStatus = document.getElementById('token-status');
-      const tokenInfo = document.getElementById('token-info');
-      const tokenValue = document.getElementById('token-value');
-      const tokenExpiry = document.getElementById('token-expiry');
-      const tokenResponse = document.getElementById('token-response');
-      const tokenResponseStatus = document.getElementById('token-response-status');
-      const tokenResponseBody = document.getElementById('token-response-body');
-      const entregaResponse = document.getElementById('entrega-response');
-      const entregaResponseStatus = document.getElementById('entrega-response-status');
-      const entregaResponseBody = document.getElementById('entrega-response-body');
-      const reporteResponse = document.getElementById('reporte-response');
-      const reporteResponseStatus = document.getElementById('reporte-response-status');
-      const reporteResponseBody = document.getElementById('reporte-response-body');
-      const facturacionResponse = document.getElementById('facturacion-response');
-      const facturacionResponseStatus = document.getElementById('facturacion-response-status');
-      const facturacionResponseBody = document.getElementById('facturacion-response-body');
-      const downloadReportBtn = document.getElementById('download-report-btn');
-      const includeSuccess = document.getElementById('include-success');
-      const tokenLoader = document.getElementById('token-loader');
-      const entregaLoader = document.getElementById('entrega-loader');
-      const reporteLoader = document.getElementById('reporte-loader');
-      const facturacionLoader = document.getElementById('facturacion-loader');
-      const totalInvoices = document.getElementById('total-invoices');
-      const todayInvoices = document.getElementById('today-invoices');
-      const successCount = document.getElementById('success-count');
-      const errorCount = document.getElementById('error-count');
-      
-      // State management
-      const appState = {
-        isAuthenticated: false,
-        token: null,
-        mipresToken: null,
-        tokenExpiry: null,
-        submissions: [],
-        lastEntregaId: null,
-      };
-      
-      // Check if user is logged in
-      function checkAuthentication() {
-        const token = localStorage.getItem('mipres_jwt');
-        if (token) {
-          appState.isAuthenticated = true;
-          appState.token = token;
-          showApp();
-          
-          // Check for existing MIPRES token
-          const mipresToken = localStorage.getItem('mipres_token');
-          const tokenExpiry = localStorage.getItem('mipres_token_expiry');
-          if (mipresToken && tokenExpiry) {
-            const expiryDate = new Date(tokenExpiry);
-            if (expiryDate > new Date()) {
-              appState.mipresToken = mipresToken;
-              appState.tokenExpiry = expiryDate;
-              updateTokenDisplay();
-              showTokenInfo();
-            }
-          }
-          
-          // Update statistics
-          updateStatistics();
-        } else {
-          showLogin();
-        }
+  document.addEventListener('DOMContentLoaded', function () {
+    // ========= AJUSTA AQUÍ SI TU BACKEND ESTÁ EN OTRO HOST/PUERTO =========
+    const API_BASE = 'http://localhost:3001';
+
+    // DOM
+    const loginView = document.getElementById('login-view');
+    const appView = document.getElementById('app-view');
+    const loginForm = document.getElementById('login-form');
+    const tokenForm = document.getElementById('token-form');
+    const entregaForm = document.getElementById('entrega-form');
+    const reporteForm = document.getElementById('reporte-form');
+    const facturacionForm = document.getElementById('facturacion-form');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    const tokenStatus = document.getElementById('token-status');
+    const tokenInfo = document.getElementById('token-info');
+    const tokenValue = document.getElementById('token-value');
+    const tokenExpiry = document.getElementById('token-expiry');
+    const tokenResponse = document.getElementById('token-response');
+    const tokenResponseStatus = document.getElementById('token-response-status');
+    const tokenResponseBody = document.getElementById('token-response-body');
+
+    const entregaResponse = document.getElementById('entrega-response');
+    const entregaResponseStatus = document.getElementById('entrega-response-status');
+    const entregaResponseBody = document.getElementById('entrega-response-body');
+
+    const reporteResponse = document.getElementById('reporte-response');
+    const reporteResponseStatus = document.getElementById('reporte-response-status');
+    const reporteResponseBody = document.getElementById('reporte-response-body');
+
+    const facturacionResponse = document.getElementById('facturacion-response');
+    const facturacionResponseStatus = document.getElementById('facturacion-response-status');
+    const facturacionResponseBody = document.getElementById('facturacion-response-body');
+
+    const downloadReportBtn = document.getElementById('download-report-btn');
+    const includeSuccess = document.getElementById('include-success');
+
+    const tokenLoader = document.getElementById('token-loader');
+    const entregaLoader = document.getElementById('entrega-loader');
+    const reporteLoader = document.getElementById('reporte-loader');
+    const facturacionLoader = document.getElementById('facturacion-loader');
+
+    const totalInvoices = document.getElementById('total-invoices');
+    const todayInvoices = document.getElementById('today-invoices');
+    const successCount = document.getElementById('success-count');
+    const errorCount = document.getElementById('error-count');
+
+    // ======= STATE =======
+    const appState = {
+      isAuthenticated: false,
+      jwt: null,
+      mipresToken: null,
+      tokenExpiry: null,
+      submissions: [],
+      lastEntregaId: null,
+    };
+
+    // ======= HELPERS =======
+    const showLogin = () => { loginView.style.display = 'flex'; appView.style.display = 'none'; };
+    const showApp = () => { loginView.style.display = 'none'; appView.style.display = 'block'; };
+
+    function showToast(message, type = 'success') {
+      const c = document.querySelector('.toast-container');
+      const div = document.createElement('div');
+      div.className = `alert alert-${type} alert-dismissible fade show`;
+      div.innerHTML = `${message}<button class="btn-close" data-bs-dismiss="alert"></button>`;
+      c.appendChild(div);
+      setTimeout(() => { div.classList.remove('show'); setTimeout(() => c.removeChild(div), 150); }, 5000);
+    }
+
+    function updateTokenDisplay() {
+      if (appState.mipresToken) {
+        const expiry = appState.tokenExpiry ? appState.tokenExpiry.toLocaleTimeString() : 'desconocida';
+        tokenStatus.innerHTML = `<i class="fas fa-key text-success"></i> <span>Token: Válido hasta ${expiry}</span>`;
+      } else {
+        tokenStatus.innerHTML = `<i class="fas fa-key text-danger"></i> <span>Token: No Generado</span>`;
       }
-      
-      // Show login view
-      function showLogin() {
-        loginView.style.display = 'flex';
-        appView.style.display = 'none';
+    }
+
+    function showTokenInfo() {
+      tokenInfo.style.display = 'block';
+      tokenValue.textContent = appState.mipresToken || '(sin token)';
+      tokenExpiry.textContent = appState.tokenExpiry ? appState.tokenExpiry.toLocaleString() : 'N/D';
+    }
+
+    function showResponse(container, statusEl, bodyEl, status, body, ok) {
+      container.style.display = 'block';
+      statusEl.textContent = `Estado: ${status}`;
+      statusEl.className = ok ? 'response-status status-success' : 'response-status status-error';
+      bodyEl.textContent = JSON.stringify(body, null, 2);
+    }
+
+    function addSubmission(type, data, response, status) {
+      const s = { id: Date.now(), type, data, response, status, timestamp: new Date().toISOString() };
+      const stored = JSON.parse(localStorage.getItem('mipres_submissions') || '[]');
+      stored.push(s); localStorage.setItem('mipres_submissions', JSON.stringify(stored));
+      updateStatistics();
+    }
+
+    function updateStatistics() {
+      const subs = JSON.parse(localStorage.getItem('mipres_submissions') || '[]');
+      totalInvoices.textContent = subs.length;
+      const today = new Date().toDateString();
+      const todaySubs = subs.filter(x => new Date(x.timestamp).toDateString() === today);
+      todayInvoices.textContent = todaySubs.length;
+      successCount.textContent = subs.filter(x => x.status >= 200 && x.status < 300).length;
+      errorCount.textContent = subs.filter(x => x.status < 200 || x.status >= 300).length;
+    }
+
+    async function api(path, { method = 'GET', body, useJwt = true } = {}) {
+      const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+      if (useJwt) {
+        const jwt = localStorage.getItem('mipres_jwt');
+        if (jwt) headers['Authorization'] = `Bearer ${jwt}`;
       }
-      
-      // Show app view
-      function showApp() {
-        loginView.style.display = 'none';
-        appView.style.display = 'block';
-      }
-      
-      // Update token display in navbar
-      function updateTokenDisplay() {
-        if (appState.mipresToken) {
-          const expiryTime = appState.tokenExpiry.toLocaleTimeString();
-          tokenStatus.innerHTML = `<i class="fas fa-key text-success"></i> <span>Token: Válido hasta ${expiryTime}</span>`;
-        } else {
-          tokenStatus.innerHTML = `<i class="fas fa-key text-danger"></i> <span>Token: No Generado</span>`;
-        }
-      }
-      
-      // Show token information card
-      function showTokenInfo() {
-        tokenInfo.style.display = 'block';
-        tokenValue.textContent = appState.mipresToken;
-        tokenExpiry.textContent = appState.tokenExpiry.toLocaleString();
-      }
-      
-      // Show API response
-      function showResponse(container, statusElement, bodyElement, status, body, isSuccess) {
-        container.style.display = 'block';
-        statusElement.textContent = `Estado: ${status}`;
-        statusElement.className = isSuccess ? 'response-status status-success' : 'response-status status-error';
-        bodyElement.textContent = JSON.stringify(body, null, 2);
-      }
-      
-      // Add submission to history
-      function addSubmission(type, data, response, status) {
-        const submission = {
-          id: Date.now(),
-          type,
-          data,
-          response,
-          status,
-          timestamp: new Date().toISOString(),
-        };
-        appState.submissions.push(submission);
-        
-        // Store in localStorage
-        const submissions = JSON.parse(localStorage.getItem('mipres_submissions') || '[]');
-        submissions.push(submission);
-        localStorage.setItem('mipres_submissions', JSON.stringify(submissions));
-        
-        // Update statistics
-        updateStatistics();
-      }
-      
-      // Update statistics display
-      function updateStatistics() {
-        const submissions = JSON.parse(localStorage.getItem('mipres_submissions') || '[]');
-        totalInvoices.textContent = submissions.length;
-        
-        // Count today's submissions
-        const today = new Date().toDateString();
-        const todaySubmissions = submissions.filter(sub => 
-          new Date(sub.timestamp).toDateString() === today);
-        todayInvoices.textContent = todaySubmissions.length;
-        
-        // Count success/errors
-        const successSubmissions = submissions.filter(sub => sub.status >= 200 && sub.status < 300);
-        const errorSubmissions = submissions.filter(sub => sub.status < 200 || sub.status >= 300);
-        successCount.textContent = successSubmissions.length;
-        errorCount.textContent = errorSubmissions.length;
-      }
-      
-      // Show toast notification
-      function showToast(message, type = 'success') {
-        const toastContainer = document.querySelector('.toast-container');
-        const toast = document.createElement('div');
-        toast.className = `alert alert-${type} alert-dismissible fade show`;
-        toast.innerHTML = `
-          ${message}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        `;
-        toastContainer.appendChild(toast);
-        
-        // Auto remove after 5 seconds
-        setTimeout(() => {
-          toast.classList.remove('show');
-          setTimeout(() => {
-            toastContainer.removeChild(toast);
-          }, 150);
-        }, 5000);
-      }
-      
-      // Event listeners
-      
-      // Login form submission
-      loginForm.addEventListener('submit', function(e) {
-        e.preventDefault();
-        const username = document.getElementById('username').value;
-        const password = document.getElementById('password').value;
-        
-        // Simulate authentication (in real app, this would be an API call)
-        setTimeout(() => {
-          // Mock token
-          const token = 'mock_jwt_token_' + Date.now();
-          localStorage.setItem('mipres_jwt', token);
-          appState.isAuthenticated = true;
-          appState.token = token;
-          showApp();
-          showToast('Inicio de sesión exitoso. Bienvenido!');
-        }, 500);
+      const res = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined
       });
-      
-      // Logout button
-      logoutBtn.addEventListener('click', function() {
-        localStorage.removeItem('mipres_jwt');
-        localStorage.removeItem('mipres_token');
-        localStorage.removeItem('mipres_token_expiry');
-        appState.isAuthenticated = false;
-        appState.token = null;
-        appState.mipresToken = null;
-        appState.tokenExpiry = null;
-        showLogin();
-      });
-      
-      // Token form submission
-      tokenForm.addEventListener('submit', function(e) {
-        e.preventDefault();
-        const nit = document.getElementById('nit').value;
-        const tokenMaster = document.getElementById('token-master').value;
-        
-        // Show loader
-        tokenLoader.style.display = 'inline-block';
-        
-        // Simulate API call to generate token
-        setTimeout(() => {
-          // Hide loader
-          tokenLoader.style.display = 'none';
-          
-          // Mock response
-          const mockResponse = {
-            Token: 'MIPRES_TOKEN_' + Date.now(),
-          };
-          const status = 200;
-          
-          // Update app state
-          appState.mipresToken = mockResponse.Token;
-          appState.tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // Token valid for 24h
-          
-          // Store in localStorage
-          localStorage.setItem('mipres_token', appState.mipresToken);
-          localStorage.setItem('mipres_token_expiry', appState.tokenExpiry.toISOString());
-          
-          // Update UI
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    function checkAuthentication() {
+      const jwt = localStorage.getItem('mipres_jwt');
+      if (jwt) {
+        appState.isAuthenticated = true;
+        appState.jwt = jwt;
+        // Cargar token MIPRES (si existe)
+        const mt = localStorage.getItem('mipres_token');
+        const exp = localStorage.getItem('mipres_token_expiry');
+        if (mt) {
+          appState.mipresToken = mt;
+          appState.tokenExpiry = exp ? new Date(exp) : null;
           updateTokenDisplay();
           showTokenInfo();
-          showResponse(tokenResponse, tokenResponseStatus, tokenResponseBody, status, mockResponse, true);
-          showToast('Token diario generado correctamente');
-        }, 1000);
-      });
-      
-      // EntregaAmbito form submission
-      entregaForm.addEventListener('submit', function(e) {
-        e.preventDefault();
-        
-        if (!appState.mipresToken) {
-          showToast('Debe generar un token primero', 'danger');
-          return;
         }
-        
-        // Collect form data
-        const formData = {
-          NoPrescripcion: document.getElementById('e-noPrescripcion').value,
-          TipoTec: document.getElementById('e-tipoTec').value,
-          ConTec: parseInt(document.getElementById('e-conTec').value),
-          TipoIDPaciente: document.getElementById('e-tipoIDPaciente').value,
-          NoIDPaciente: document.getElementById('e-noIDPaciente').value,
-          NoEntrega: parseInt(document.getElementById('e-noEntrega').value),
-          CodSerTecEntregado: document.getElementById('e-codSerTecEntregado').value,
-          CantTotEntregada: document.getElementById('e-cantTotEntregada').value,
-          EntTotal: parseInt(document.getElementById('e-entTotal').value),
-          CausaNoEntrega: parseInt(document.getElementById('e-causaNoEntrega').value),
-          FecEntrega: document.getElementById('e-fecEntrega').value,
-          NoLote: document.getElementById('e-noLote').value
-        };
-        
-        // Show loader
-        entregaLoader.style.display = 'inline-block';
-        
-        // Simulate API call
-        setTimeout(() => {
-          // Hide loader
-          entregaLoader.style.display = 'none';
-          
-          // Mock response
-          const id = Date.now();
-          appState.lastEntregaId = id;
-          const mockResponse = { 
-            ID: id,
-            message: 'EntregaAmbito registrada correctamente'
-          };
-          const status = 200;
-          
-          // Update UI
-          showResponse(entregaResponse, entregaResponseStatus, entregaResponseBody, status, mockResponse, true);
-          addSubmission('EntregaAmbito', formData, mockResponse, status);
-          showToast('Entrega registrada correctamente. ID: ' + id);
-          
-          // Pre-fill ReporteEntrega ID field with the response ID
-          document.getElementById('r-id').value = id;
-        }, 1000);
-      });
-      
-      // ReporteEntrega form submission
-      reporteForm.addEventListener('submit', function(e) {
-        e.preventDefault();
-        
-        if (!appState.mipresToken) {
-          showToast('Debe generar un token primero', 'danger');
-          return;
-        }
-        
-        // Collect form data
-        const formData = {
-          ID: parseInt(document.getElementById('r-id').value),
-          EstadoEntrega: parseInt(document.getElementById('r-estadoEntrega').value),
-          CausaNoEntrega: parseInt(document.getElementById('r-causaNoEntrega').value),
-          ValorEntregado: document.getElementById('r-valorEntregado').value
-        };
-        
-        // Show loader
-        reporteLoader.style.display = 'inline-block';
-        
-        // Simulate API call
-        setTimeout(() => {
-          // Hide loader
-          reporteLoader.style.display = 'none';
-          
-          // Mock response
-          const mockResponse = { message: 'ReporteEntrega registrado correctamente' };
-          const status = 200;
-          
-          // Update UI
-          showResponse(reporteResponse, reporteResponseStatus, reporteResponseBody, status, mockResponse, true);
-          addSubmission('ReporteEntrega', formData, mockResponse, status);
-          showToast('Reporte de entrega registrado correctamente');
-        }, 1000);
-      });
-      
-      // Facturacion form submission
-      facturacionForm.addEventListener('submit', function(e) {
-        e.preventDefault();
-        
-        if (!appState.mipresToken) {
-          showToast('Debe generar un token primero', 'danger');
-          return;
-        }
-        
-        // Collect form data
-        const formData = {
-          NoPrescripcion: document.getElementById('f-noPrescripcion').value,
-          TipoTec: document.getElementById('f-tipoTec').value,
-          ConTec: parseInt(document.getElementById('f-conTec').value),
-          TipoIDPaciente: document.getElementById('f-tipoIDPaciente').value,
-          NoIDPaciente: document.getElementById('f-noIDPaciente').value,
-          NoEntrega: parseInt(document.getElementById('f-noEntrega').value),
-          NoSubEntrega: parseInt(document.getElementById('f-noSubEntrega').value),
-          NoFactura: document.getElementById('f-noFactura').value,
-          NoIDEPS: document.getElementById('f-noIDEPS').value,
-          CodEPS: document.getElementById('f-codEPS').value,
-          CodSerTecAEntregado: document.getElementById('f-codSerTecAEntregado').value,
-          CantUnMinDis: document.getElementById('f-cantUnMinDis').value,
-          ValorUnitFacturado: document.getElementById('f-valorUnitFacturado').value,
-          ValorTotFacturado: document.getElementById('f-valorTotFacturado').value,
-          CuotaModer: document.getElementById('f-cuotaModer').value,
-          Copago: document.getElementById('f-copago').value
-        };
-        
-        // Show loader
-        facturacionLoader.style.display = 'inline-block';
-        
-        // Simulate API call
-        setTimeout(() => {
-          // Hide loader
-          facturacionLoader.style.display = 'none';
-          
-          // Mock response
-          const mockResponse = { message: 'Facturación registrada correctamente' };
-          const status = 200;
-          
-          // Update UI
-          showResponse(facturacionResponse, facturacionResponseStatus, facturacionResponseBody, status, mockResponse, true);
-          addSubmission('Facturacion', formData, mockResponse, status);
-          showToast('Facturación registrada correctamente');
-        }, 1000);
-      });
-      
-      // Download report button
-      downloadReportBtn.addEventListener('click', function() {
-        // Get today's submissions
-        const submissions = JSON.parse(localStorage.getItem('mipres_submissions') || '[]');
-        const today = new Date().toDateString();
-        let todaySubmissions = submissions.filter(sub => 
-          new Date(sub.timestamp).toDateString() === today);
-        
-        // Filter by success/error if needed
-        if (!includeSuccess.checked) {
-          todaySubmissions = todaySubmissions.filter(sub => sub.status < 200 || sub.status >= 300);
-        }
-        
-        if (todaySubmissions.length === 0) {
-          showToast('No hay registros para generar el reporte', 'warning');
-          return;
-        }
-        
-        // Create JSON file for download
-        const dataStr = JSON.stringify(todaySubmissions, null, 2);
-        const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
-        const date = new Date().toISOString().split('T')[0];
-        
-        const link = document.createElement('a');
-        link.setAttribute('href', dataUri);
-        link.setAttribute('download', `mipres_reporte_${date}.json`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        showToast('Reporte descargado correctamente');
-      });
-      
-      // Field Synchronization
-      const syncFields = [
-        {
-          ids: ['e-noPrescripcion', 'f-noPrescripcion'],
-          name: 'NoPrescripcion'
-        },
-        {
-          ids: ['e-tipoTec', 'f-tipoTec'],
-          name: 'TipoTec'
-        },
-        {
-          ids: ['e-conTec', 'f-conTec'],
-          name: 'ConTec'
-        },
-        {
-          ids: ['e-tipoIDPaciente', 'f-tipoIDPaciente'],
-          name: 'TipoIDPaciente'
-        },
-        {
-          ids: ['e-noIDPaciente', 'f-noIDPaciente'],
-          name: 'NoIDPaciente'
-        },
-        {
-          ids: ['e-noEntrega', 'f-noEntrega'],
-          name: 'NoEntrega'
-        }
-      ];
+        updateStatistics();
+        showApp();
+      } else {
+        showLogin();
+      }
+    }
 
-      syncFields.forEach(field => {
-        field.ids.forEach(id => {
-          const input = document.getElementById(id);
-          if (input) {
-            input.addEventListener('input', function() {
-              const value = this.value;
-              // Update all other fields with the same name
-              field.ids.forEach(otherId => {
-                if (otherId !== id) {
-                  const otherInput = document.getElementById(otherId);
-                  if (otherInput && otherInput.value !== value) {
-                    otherInput.value = value;
-                  }
-                }
-              });
-            });
-          }
-        });
-      });
-      
-      // Initialize the app
-      checkAuthentication();
+    // ======= EVENTS =======
+
+    // LOGIN → /api/login  (JWT)
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const { ok, status, data } = await api('/api/login', { method: 'POST', body: { username, password }, useJwt: false });
+      if (ok && data?.token) {
+        localStorage.setItem('mipres_jwt', data.token);
+        appState.jwt = data.token;
+        appState.isAuthenticated = true;
+        showApp();
+        showToast('Inicio de sesión exitoso. Bienvenido!');
+      } else {
+        showToast(data?.message || 'Error de autenticación', 'danger');
+      }
     });
-  </script>
+
+    // LOGOUT
+    logoutBtn.addEventListener('click', function () {
+      localStorage.removeItem('mipres_jwt');
+      localStorage.removeItem('mipres_token');
+      localStorage.removeItem('mipres_token_expiry');
+      appState.isAuthenticated = false;
+      appState.jwt = null;
+      appState.mipresToken = null;
+      appState.tokenExpiry = null;
+      showLogin();
+    });
+
+    // GENERAR TOKEN MIPRES → /api/mipres/token
+    tokenForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!appState.isAuthenticated) return showToast('Inicie sesión primero', 'danger');
+      tokenLoader.style.display = 'inline-block';
+      const nit = document.getElementById('nit').value.trim();
+      const tokenMaster = document.getElementById('token-master').value.trim();
+      try {
+        const { ok, status, data } = await api('/api/mipres/token', { method: 'POST', body: { nit, token: tokenMaster } });
+        tokenLoader.style.display = 'none';
+
+        // El backend devuelve {success, data, status}. data puede ser string o {Token: "..."} según MIPRES.
+        const raw = data?.data;
+        const extracted = typeof raw === 'string' ? raw : (raw?.Token || raw?.token || raw);
+        if (ok && extracted) {
+          appState.mipresToken = extracted;
+          // Si MIPRES no entrega expiración, asumimos 24h (ajusta si tu API devuelve otra cosa)
+          appState.tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          localStorage.setItem('mipres_token', appState.mipresToken);
+          localStorage.setItem('mipres_token_expiry', appState.tokenExpiry.toISOString());
+          updateTokenDisplay();
+          showTokenInfo();
+          showResponse(tokenResponse, tokenResponseStatus, tokenResponseBody, status, data, true);
+          showToast('Token diario generado correctamente');
+        } else {
+          showResponse(tokenResponse, tokenResponseStatus, tokenResponseBody, status, data, false);
+          showToast(data?.message || 'No se pudo generar token', 'danger');
+        }
+      } catch (err) {
+        tokenLoader.style.display = 'none';
+        showToast('Error de red al generar token', 'danger');
+      }
+    });
+
+    // ENTREGA AMBITO → /api/mipres/entrega (PUT)
+    entregaForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!appState.mipresToken) return showToast('Debe generar un token primero', 'danger');
+
+      const body = {
+        mipresToken: appState.mipresToken,
+        // ambito: true usa /EntregaAmbito en el backend
+        ambito: true,
+        NoPrescripcion: document.getElementById('e-noPrescripcion').value,
+        TipoTec: document.getElementById('e-tipoTec').value,
+        ConTec: parseInt(document.getElementById('e-conTec').value),
+        TipoIDPaciente: document.getElementById('e-tipoIDPaciente').value,
+        NoIDPaciente: document.getElementById('e-noIDPaciente').value,
+        NoEntrega: parseInt(document.getElementById('e-noEntrega').value),
+        CodSerTecEntregado: document.getElementById('e-codSerTecEntregado').value,
+        CantTotEntregada: document.getElementById('e-cantTotEntregada').value,
+        EntTotal: parseInt(document.getElementById('e-entTotal').value),
+        CausaNoEntrega: parseInt(document.getElementById('e-causaNoEntrega').value),
+        FecEntrega: document.getElementById('e-fecEntrega').value,
+        NoLote: document.getElementById('e-noLote').value
+      };
+
+      entregaLoader.style.display = 'inline-block';
+      const { ok, status, data } = await api('/api/mipres/entrega', { method: 'PUT', body });
+      entregaLoader.style.display = 'none';
+
+      showResponse(entregaResponse, entregaResponseStatus, entregaResponseBody, status, data, ok);
+      if (ok) {
+        const id = data?.data?.ID || Date.now();
+        appState.lastEntregaId = id;
+        document.getElementById('r-id').value = id;
+        addSubmission('EntregaAmbito', body, data, status);
+        showToast(`Entrega registrada correctamente. ID: ${id}`);
+      } else {
+        showToast(data?.message || 'Error registrando entrega', 'danger');
+      }
+    });
+
+    // REPORTE ENTREGA → /api/mipres/reporte (PUT)
+    reporteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!appState.mipresToken) return showToast('Debe generar un token primero', 'danger');
+
+      const body = {
+        mipresToken: appState.mipresToken,
+        ID: parseInt(document.getElementById('r-id').value),
+        EstadoEntrega: parseInt(document.getElementById('r-estadoEntrega').value),
+        CausaNoEntrega: parseInt(document.getElementById('r-causaNoEntrega').value),
+        ValorEntregado: document.getElementById('r-valorEntregado').value
+      };
+
+      reporteLoader.style.display = 'inline-block';
+      const { ok, status, data } = await api('/api/mipres/reporte', { method: 'PUT', body });
+      reporteLoader.style.display = 'none';
+
+      showResponse(reporteResponse, reporteResponseStatus, reporteResponseBody, status, data, ok);
+      if (ok) {
+        addSubmission('ReporteEntrega', body, data, status);
+        showToast('Reporte de entrega registrado correctamente');
+      } else {
+        showToast(data?.message || 'Error registrando reporte', 'danger');
+      }
+    });
+
+    // FACTURACIÓN → /api/mipres/facturacion (PUT)
+    facturacionForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!appState.mipresToken) return showToast('Debe generar un token primero', 'danger');
+
+      const body = {
+        mipresToken: appState.mipresToken,
+        NoPrescripcion: document.getElementById('f-noPrescripcion').value,
+        TipoTec: document.getElementById('f-tipoTec').value,
+        ConTec: parseInt(document.getElementById('f-conTec').value),
+        TipoIDPaciente: document.getElementById('f-tipoIDPaciente').value,
+        NoIDPaciente: document.getElementById('f-noIDPaciente').value,
+        NoEntrega: parseInt(document.getElementById('f-noEntrega').value),
+        NoSubEntrega: parseInt(document.getElementById('f-noSubEntrega').value),
+        NoFactura: document.getElementById('f-noFactura').value,
+        NoIDEPS: document.getElementById('f-noIDEPS').value,
+        CodEPS: document.getElementById('f-codEPS').value,
+        CodSerTecAEntregado: document.getElementById('f-codSerTecAEntregado').value,
+        CantUnMinDis: document.getElementById('f-cantUnMinDis').value,
+        ValorUnitFacturado: document.getElementById('f-valorUnitFacturado').value,
+        ValorTotFacturado: document.getElementById('f-valorTotFacturado').value,
+        CuotaModer: document.getElementById('f-cuotaModer').value,
+        Copago: document.getElementById('f-copago').value
+      };
+
+      facturacionLoader.style.display = 'inline-block';
+      const { ok, status, data } = await api('/api/mipres/facturacion', { method: 'PUT', body });
+      facturacionLoader.style.display = 'none';
+
+      showResponse(facturacionResponse, facturacionResponseStatus, facturacionResponseBody, status, data, ok);
+      if (ok) {
+        addSubmission('Facturacion', body, data, status);
+        showToast('Facturación registrada correctamente');
+      } else {
+        showToast(data?.message || 'Error registrando facturación', 'danger');
+      }
+    });
+
+    // Reporte local (igual que antes)
+    downloadReportBtn.addEventListener('click', function () {
+      const submissions = JSON.parse(localStorage.getItem('mipres_submissions') || '[]');
+      const today = new Date().toDateString();
+      let todaySubs = submissions.filter(sub => new Date(sub.timestamp).toDateString() === today);
+      if (!includeSuccess.checked) todaySubs = todaySubs.filter(sub => sub.status < 200 || sub.status >= 300);
+      if (!todaySubs.length) return showToast('No hay registros para generar el reporte', 'warning');
+      const dataStr = JSON.stringify(todaySubs, null, 2);
+      const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+      const date = new Date().toISOString().split('T')[0];
+      const link = document.createElement('a');
+      link.href = dataUri; link.download = `mipres_reporte_${date}.json`;
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+      showToast('Reporte descargado correctamente');
+    });
+
+    // INIT
+    checkAuthentication();
+  });
+</script>
 </body>
 </html>
