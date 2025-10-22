@@ -319,11 +319,11 @@
                   <h5 class="mb-3">Formulario EntregaAmbito</h5>
                   <form id="entrega-form" class="row g-3">
                     <div class="col-md-6">
-                      <label for="e-noPrescripcion" class="form-label">NoPrescripcion</label>
+                      <label for="e-noPrescripcion" class="form-label">NumPreinscripcion</label>
                       <input type="text" class="form-control" id="e-noPrescripcion" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="e-tipoTec" class="form-label">TipoTec</label>
+                      <label for="e-tipoTec" class="form-label">TipoTecnologia</label>
                       <input type="text" class="form-control" id="e-tipoTec" required>
                     </div>
                     <div class="col-md-6">
@@ -335,19 +335,19 @@
                       <input type="text" class="form-control" id="e-tipoIDPaciente" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="e-noIDPaciente" class="form-label">NoIDPaciente</label>
+                      <label for="e-noIDPaciente" class="form-label">NumIDPaciente</label>
                       <input type="text" class="form-control" id="e-noIDPaciente" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="e-noEntrega" class="form-label">NoEntrega</label>
+                      <label for="e-noEntrega" class="form-label">NumEntrega</label>
                       <input type="number" class="form-control" id="e-noEntrega" value="1" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="e-codSerTecEntregado" class="form-label">CodSerTecEntregado</label>
+                      <label for="e-codSerTecEntregado" class="form-label">CodigoTecnolgia</label>
                       <input type="text" class="form-control" id="e-codSerTecEntregado" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="e-cantTotEntregada" class="form-label">CantTotEntregada</label>
+                      <label for="e-cantTotEntregada" class="form-label">CantTotalEntregada</label>
                       <input type="text" class="form-control" id="e-cantTotEntregada" required>
                     </div>
                     <div class="col-md-6">
@@ -355,15 +355,15 @@
                       <input type="number" class="form-control" id="e-entTotal" value="1" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="e-causaNoEntrega" class="form-label">CausaNoEntrega</label>
+                      <label for="e-causaNoEntrega" class="form-label">CausaNOEntrega</label>
                       <input type="number" class="form-control" id="e-causaNoEntrega" value="0" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="e-fecEntrega" class="form-label">FecEntrega</label>
+                      <label for="e-fecEntrega" class="form-label">FechaEntrega</label>
                       <input type="date" class="form-control" id="e-fecEntrega" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="e-noLote" class="form-label">NoLote</label>
+                      <label for="e-noLote" class="form-label">NumLote</label>
                       <input type="text" class="form-control" id="e-noLote" value="" placeholder="(Opcional — no se envía al backend)" />
                     </div>
                     <div class="col-12">
@@ -384,7 +384,7 @@
                   <h5 class="mb-3">Formulario ReporteEntrega</h5>
                   <form id="reporte-form" class="row g-3">
                     <div class="col-md-6">
-                      <label for="r-id" class="form-label">ID (de la entrega previa)</label>
+                      <label for="r-id" class="form-label">ID (Revisa la respuesta Anterior)</label>
                       <input type="number" class="form-control" id="r-id" required>
                     </div>
                     <div class="col-md-6">
@@ -396,7 +396,7 @@
                       <input type="number" class="form-control" id="r-causaNoEntrega" value="0" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="r-valorEntregado" class="form-label">ValorEntregado</label>
+                      <label for="r-valorEntregado" class="form-label">ValorEntregado(Total)</label>
                       <input type="text" class="form-control" id="r-valorEntregado" required>
                     </div>
                     <div class="col-12">
@@ -417,11 +417,11 @@
                   <h5 class="mb-3">Formulario Facturación</h5>
                   <form id="facturacion-form" class="row g-3">
                     <div class="col-md-6">
-                      <label for="f-noPrescripcion" class="form-label">NoPrescripcion</label>
+                      <label for="f-noPrescripcion" class="form-label">NumPrescripcion</label>
                       <input type="text" class="form-control" id="f-noPrescripcion" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="f-tipoTec" class="form-label">TipoTec</label>
+                      <label for="f-tipoTec" class="form-label">TipoTecnologia</label>
                       <input type="text" class="form-control" id="f-tipoTec" required>
                     </div>
                     <div class="col-md-6">
@@ -433,23 +433,23 @@
                       <input type="text" class="form-control" id="f-tipoIDPaciente" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="f-noIDPaciente" class="form-label">NoIDPaciente</label>
+                      <label for="f-noIDPaciente" class="form-label">NumIDPaciente</label>
                       <input type="text" class="form-control" id="f-noIDPaciente" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="f-noEntrega" class="form-label">NoEntrega</label>
+                      <label for="f-noEntrega" class="form-label">NumEntrega</label>
                       <input type="number" class="form-control" id="f-noEntrega" value="1" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="f-noSubEntrega" class="form-label">NoSubEntrega</label>
+                      <label for="f-noSubEntrega" class="form-label">NumSubEntrega</label>
                       <input type="number" class="form-control" id="f-noSubEntrega" value="0" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="f-noFactura" class="form-label">NoFactura</label>
+                      <label for="f-noFactura" class="form-label">CUFE(factura)</label>
                       <input type="text" class="form-control" id="f-noFactura" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="f-noIDEPS" class="form-label">NoIDEPS</label>
+                      <label for="f-noIDEPS" class="form-label">NumIDEPS</label>
                       <input type="text" class="form-control" id="f-noIDEPS" required>
                     </div>
                     <div class="col-md-6">
@@ -457,19 +457,19 @@
                       <input type="text" class="form-control" id="f-codEPS" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="f-codSerTecAEntregado" class="form-label">CodSerTecAEntregado</label>
+                      <label for="f-codSerTecAEntregado" class="form-label">CodigoTecnologia</label>
                       <input type="text" class="form-control" id="f-codSerTecAEntregado" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="f-cantUnMinDis" class="form-label">CantUnMinDis</label>
+                      <label for="f-cantUnMinDis" class="form-label">CantMinima</label>
                       <input type="text" class="form-control" id="f-cantUnMinDis" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="f-valorUnitFacturado" class="form-label">ValorUnitFacturado</label>
+                      <label for="f-valorUnitFacturado" class="form-label">ValorUnitarioFacturado</label>
                       <input type="text" class="form-control" id="f-valorUnitFacturado" required>
                     </div>
                     <div class="col-md-6">
-                      <label for="f-valorTotFacturado" class="form-label">ValorTotFacturado</label>
+                      <label for="f-valorTotFacturado" class="form-label">ValorTotalFacturado</label>
                       <input type="text" class="form-control" id="f-valorTotFacturado" required>
                     </div>
                     <div class="col-md-6">
@@ -507,7 +507,7 @@
               <p style="color: var(--muted-color);">Genere un reporte con todas las respuestas HTTP de las facturas enviadas hoy.</p>
               <div class="d-flex">
                 <button class="btn btn-primary btn-icon me-3" id="download-report-btn">
-                  <i class="fas fa-download"></i> Descargar Reporte
+                  <i class="fas fa-download"></i> Descargar Reporte en formato JSON
                 </button>
                 <div class="form-check form-switch d-flex align-items-center">
                   <input class="form-check-input me-2" type="checkbox" id="include-success">
@@ -759,7 +759,7 @@
         EntTotal: parseInt(document.getElementById('e-entTotal').value),
         CausaNoEntrega: parseInt(document.getElementById('e-causaNoEntrega').value),
         FecEntrega: document.getElementById('e-fecEntrega').value,
-        NoLote: undefined // omitido a propósito para enviar vacío
+        NoLote: document.getElementById('e-noLote')?.value?.trim() ?? "" // dejamos vacio ya que es un string vacio
       };
 
       entregaLoader.style.display = 'inline-block';

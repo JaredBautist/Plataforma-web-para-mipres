@@ -7,29 +7,6 @@ const rateLimit = require('express-rate-limit');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Package.json dependencies needed:
-/*
-{
-  "name": "mipres-backend",
-  "version": "1.0.0",
-  "description": "Backend for MIPRES Electronic Invoice Reporting System",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js"
-  },
-  "dependencies": {
-    "express": "^4.18.2",
-    "cors": "^2.8.5",
-    "axios": "^1.5.0",
-    "jsonwebtoken": "^9.0.2",
-    "express-rate-limit": "^6.10.0"
-  },
-  "devDependencies": {
-    "nodemon": "^3.0.1"
-  }
-}
-*/
 
 // Middleware
 app.use(cors());
@@ -148,7 +125,7 @@ app.post('/api/mipres/token', authenticateToken, async (req, res) => {
     console.error('Token generation error:', error);
     res.status(500).json({
       success: false,
-      message: 'Error interno del servidor',
+      message: 'Error del servidor',
       error: error.message
     });
   }
@@ -158,59 +135,64 @@ app.post('/api/mipres/token', authenticateToken, async (req, res) => {
 // EntregaAmbito o Entrega estándar: elige 1 de las dos URLs según tu caso
 app.put('/api/mipres/entrega', authenticateToken, async (req, res) => {
   const { mipresToken, ambito, ...entregaData } = req.body;
-  const {username} = req.user
-  console.log({req});
-  
-  // ambito: true -> EntregaAmbito, false/undefined -> Entrega
+  const { username } = req.user;
 
-  if (!mipresToken || !username ) {
+  // Asegura que NoLote siempre exista como string (aunque sea vacío)
+  if (entregaData.NoLote === undefined || entregaData.NoLote === null) {
+    entregaData.NoLote = "";
+  }
+
+  if (!mipresToken || !username) {
     return res.status(400).json({
       success: false,
-      message: 'nit y Token MIPRES son requeridos'
+      message: 'Usuario y Token MIPRES son requeridos'
     });
   }
 
-  // Validación que NO marca 0 como faltante
-  const requiredFields = [
+  // Requeridos con valor (no pueden ir "")
+  const requiredNonEmpty = [
     'NoPrescripcion','TipoTec','ConTec','TipoIDPaciente','NoIDPaciente',
     'NoEntrega','CodSerTecEntregado','CantTotEntregada','EntTotal',
-    'CausaNoEntrega','FecEntrega','NoLote'
+    'CausaNoEntrega','FecEntrega'
   ];
-  const missingFields = requiredFields.filter(f =>
+  // Requeridos que pueden ir vacíos
+  const requiredAllowEmpty = ['NoLote'];
+
+  const missingNonEmpty = requiredNonEmpty.filter(f =>
     entregaData[f] === undefined || entregaData[f] === null || entregaData[f] === ''
   );
-  if (missingFields.length) {
+  const missingAllowEmpty = requiredAllowEmpty.filter(f =>
+    entregaData[f] === undefined || entregaData[f] === null   // "" es válido
+  );
+
+  if (missingNonEmpty.length || missingAllowEmpty.length) {
     return res.status(400).json({
       success: false,
-      message: `Campos requeridos faltantes: ${missingFields.join(', ')}`
+      message: `Campos requeridos faltantes: ${[...missingNonEmpty, ...missingAllowEmpty].join(', ')}`
     });
   }
 
   try {
-    const url = `${MIPRES_BASE_URL}/api/EntregaAmbito/${username}/${mipresToken}`;
-
-    // Headers informativos; el token no va en Authorization para MIPRES
+    const endpoint = ambito ? 'EntregaAmbito' : 'Entrega';
+    const url = `${MIPRES_BASE_URL}/api/${endpoint}/${username}/${mipresToken}`;
     const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
 
-    // NO hagas JSON.stringify; Axios lo hace
-    console.log({entregaData});
-    
     const result = await makeApiRequest(url, 'PUT', entregaData, headers);
-
-    res.status(result.status).json({
+    return res.status(result.status).json({
       success: result.success,
       data: result.data,
       status: result.status
     });
   } catch (error) {
     console.error('Entrega error:', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: 'Error interno del servidor',
+      message: 'Error  del servidor',
       error: error.message
     });
   }
 });
+
 
 // ReporteEntrega endpoint
 app.put('/api/mipres/reporte', authenticateToken, async (req, res) => {
@@ -220,7 +202,7 @@ app.put('/api/mipres/reporte', authenticateToken, async (req, res) => {
   if (!mipresToken) {
     return res.status(400).json({
       success: false,
-      message: 'Token MIPRES es requerido'
+      message: 'Token generado es requerido'
     });
   }
 
@@ -252,7 +234,7 @@ app.put('/api/mipres/reporte', authenticateToken, async (req, res) => {
     console.error('ReporteEntrega error:', error);
     res.status(500).json({
       success: false,
-      message: 'Error interno del servidor',
+      message: 'Error  del servidor',
       error: error.message
     });
   }
@@ -266,7 +248,7 @@ app.put('/api/mipres/facturacion', authenticateToken, async (req, res) => {
   if (!mipresToken) {
     return res.status(400).json({
       success: false,
-      message: 'Token MIPRES es requerido'
+      message: 'Token generado es requerido'
     });
   }
 
